@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("pyday_theme");
+        var theme = (stored === "light" || stored === "dark") ? stored : "dark";
+        document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = theme;
+      } catch (_err) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+  <title>Vista de Orador — PyDay Lima 2026</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      padding: 24px 28px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 20px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      border-radius: 16px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+    }
+    .timer-group { display: flex; align-items: center; gap: 18px; }
+    .timer-clock {
+      font-family: var(--font-mono);
+      font-size: 44px;
+      font-weight: 800;
+      color: var(--accent-online);
+      letter-spacing: 0.03em;
+    }
+    .timer-clock.is-over { color: var(--accent-pain); }
+    .pace-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid var(--accent-resilience);
+      background: var(--accent-resilience-soft);
+      color: var(--accent-resilience);
+    }
+    .pace-pill.is-late {
+      border-color: var(--accent-pain);
+      background: var(--accent-pain-soft);
+      color: var(--accent-pain);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .sp-btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-badge);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .sp-btn:hover { border-color: var(--accent-online); color: var(--accent-online); }
+    .sp-btn.primary {
+      background: var(--accent-online-soft);
+      border-color: var(--accent-online);
+      color: var(--accent-online);
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 0.85fr;
+      gap: 20px;
+      min-height: 0;
+    }
+    .panel {
+      padding: 24px 28px;
+      border-radius: 16px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--accent-online);
+      font-weight: 700;
+    }
+    .slide-name { font-size: 28px; font-weight: 800; line-height: 1.2; }
+    .step-banner {
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--accent-online-soft);
+      border: 1.5px solid var(--accent-online);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 4px;
+    }
+    .notes-list li {
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--surface-badge);
+      border: 1px solid var(--border-muted);
+      font-size: 22px;
+      line-height: 1.4;
+      color: var(--text-primary);
+    }
+    .next-card {
+      padding: 18px;
+      border-radius: 12px;
+      background: var(--surface-badge);
+      border: 1px solid var(--border-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .next-label {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .next-title { font-size: 20px; font-weight: 700; }
+    .footer-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="timer-group">
+      <div>
+        <div style="font-family:var(--font-mono); font-size:12px; color:var(--text-secondary);">RESTANTE (META 33:00)</div>
+        <div id="timerClock" class="timer-clock">33:00</div>
+      </div>
+      <div>
+        <div id="elapsedLabel" style="font-family:var(--font-mono); font-size:15px; color:var(--text-secondary);">Transcurrido: 00:00</div>
+        <div id="pacePill" class="pace-pill" style="margin-top:6px;">En ritmo</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="btnTimerToggle" class="sp-btn primary" type="button">Iniciar Cronómetro</button>
+      <button id="btnTimerReset" class="sp-btn" type="button">Reiniciar</button>
+      <button id="btnThemeToggle" class="sp-btn" type="button">Cambiar Tema [T]</button>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <section class="panel">
+      <div class="meta-row">
+        <span id="spCode">LÁMINA 01 / 16</span>
+        <span id="spTimeRange">Meta: 00:00 – 01:00</span>
+      </div>
+      <h1 id="spTitle" class="slide-name">Cargando...</h1>
+      <div id="spStepBanner" class="step-banner">Paso 1 / 1</div>
+      <ul id="spNotes" class="notes-list"></ul>
+    </section>
+
+    <aside class="panel">
+      <div class="meta-row">
+        <span>SIGUIENTE EN PANTALLA</span>
+        <span id="spNextMeta"></span>
+      </div>
+      <div class="next-card">
+        <div class="next-label">PRÓXIMA LÁMINA</div>
+        <div id="spNextTitle" class="next-title">—</div>
+        <div id="spNextHint" style="font-size:16px; color:var(--text-secondary); margin-top:6px;"></div>
+      </div>
+      <div class="next-card" style="margin-top:auto;">
+        <div class="next-label">ATAJOS ACTIVOS TAMBIÉN AQUÍ</div>
+        <div style="font-size:15px; color:var(--text-secondary); line-height:1.5;">
+          <strong>→ / Espacio</strong>: Avanzar paso o lámina<br>
+          <strong>←</strong>: Retroceder<br>
+          <strong>T</strong>: Alternar Modo Oscuro / Claro en el proyector
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer-nav">
+    <button id="btnSpPrev" class="sp-btn" type="button" style="min-width:190px; font-size:16px;">← Anterior</button>
+    <span style="font-family:var(--font-mono); font-size:14px; color:var(--text-secondary);">PyDay Lima 2026 · Jesus Rojas · Vista de Orador</span>
+    <button id="btnSpNext" class="sp-btn primary" type="button" style="min-width:220px; font-size:16px;">Avanzar →</button>
+  </footer>
+
+  <script defer src="js/qr.js"></script>
+  <script defer src="js/diagrams.js"></script>
+  <script defer src="js/slides-data.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const slides = window.SLIDES || [];
+      const TOTAL_SEC = (window.DECK_CONFIG?.talkMinutes || 33) * 60;
+      let elapsedSec = 0;
+      let timerId = null;
+      let current = { slideIndex: 0, stepIndex: 0 };
+
+      let bc = null;
+      try {
+        if (typeof BroadcastChannel !== "undefined") bc = new BroadcastChannel("pyday_2026_sync");
+      } catch (_e) { bc = null; }
+
+      function fmt(sec) {
+        const s = Math.abs(Math.floor(sec));
+        const m = String(Math.floor(s / 60)).padStart(2, "0");
+        const r = String(s % 60).padStart(2, "0");
+        return (sec < 0 ? "-" : "") + m + ":" + r;
+      }
+
+      function applyTheme(t) {
+        const theme = t === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = theme;
+      }
+
+      function updateTimerUI() {
+        const rem = TOTAL_SEC - elapsedSec;
+        const clk = document.getElementById("timerClock");
+        clk.textContent = fmt(rem);
+        clk.classList.toggle("is-over", rem < 0);
+        document.getElementById("elapsedLabel").textContent = "Transcurrido: " + fmt(elapsedSec);
+
+        const slide = slides[current.slideIndex];
+        const paceEl = document.getElementById("pacePill");
+        if (slide && slide.targetSec) {
+          const [tStart, tEnd] = slide.targetSec;
+          if (elapsedSec > tEnd) {
+            paceEl.textContent = "Atraso +" + fmt(elapsedSec - tEnd) + " sobre meta";
+            paceEl.classList.add("is-late");
+          } else if (elapsedSec < tStart) {
+            paceEl.textContent = "Adelantado -" + fmt(tStart - elapsedSec);
+            paceEl.classList.remove("is-late");
+          } else {
+            paceEl.textContent = "En ritmo exacto";
+            paceEl.classList.remove("is-late");
+          }
+        }
+      }
+
+      function renderView() {
+        const slide = slides[current.slideIndex];
+        if (!slide) return;
+        document.getElementById("spCode").textContent = "LÁMINA " + slide.code + " / " + String(slides.length).padStart(2, "0");
+        document.getElementById("spTimeRange").textContent = "Meta: " + slide.timeRange;
+        document.getElementById("spTitle").textContent = slide.title;
+
+        const hint = (slide.stepHints && slide.stepHints[current.stepIndex]) || "";
+        document.getElementById("spStepBanner").textContent =
+          "Paso " + (current.stepIndex + 1) + " de " + slide.steps + (hint ? " — " + hint : "");
+
+        const notesEl = document.getElementById("spNotes");
+        notesEl.innerHTML = (slide.notes || []).map((n) => "<li>" + n + "</li>").join("");
+
+        const nextSlide = slides[current.slideIndex + 1];
+        if (nextSlide) {
+          document.getElementById("spNextMeta").textContent = nextSlide.code + " · " + nextSlide.timeRange;
+          document.getElementById("spNextTitle").textContent = nextSlide.title;
+          document.getElementById("spNextHint").textContent = (nextSlide.notes && nextSlide.notes[0]) || "";
+        } else {
+          document.getElementById("spNextMeta").textContent = "FIN";
+          document.getElementById("spNextTitle").textContent = "Fin de la presentación";
+          document.getElementById("spNextHint").textContent = "Mantener QR visible para preguntas.";
+        }
+        updateTimerUI();
+      }
+
+      function sendCmd(action, extra) {
+        const cmd = Object.assign({ type: "PYDAY_CMD", action: action, ts: Date.now() }, extra || {});
+        try { localStorage.setItem("pyday_cmd", JSON.stringify(cmd)); } catch (_e) {}
+        if (bc) { try { bc.postMessage(cmd); } catch (_e) {} }
+        if (window.opener && !window.opener.closed) {
+          try { window.opener.postMessage(cmd, "*"); } catch (_e) {}
+        }
+      }
+
+      function applyState(st) {
+        if (!st) return;
+        if (typeof st.slideIndex === "number") current.slideIndex = st.slideIndex;
+        if (typeof st.stepIndex === "number") current.stepIndex = st.stepIndex;
+        if (st.theme) applyTheme(st.theme);
+        renderView();
+      }
+
+      try {
+        const saved = localStorage.getItem("pyday_state");
+        if (saved) applyState(JSON.parse(saved));
+      } catch (_e) {}
+      renderView();
+      sendCmd("syncRequest");
+
+      document.getElementById("btnSpNext").addEventListener("click", () => sendCmd("next"));
+      document.getElementById("btnSpPrev").addEventListener("click", () => sendCmd("prev"));
+      document.getElementById("btnThemeToggle").addEventListener("click", () => sendCmd("toggleTheme"));
+
+      document.getElementById("btnTimerToggle").addEventListener("click", function () {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+          this.textContent = "Reanudar Cronómetro";
+        } else {
+          timerId = setInterval(() => { elapsedSec++; updateTimerUI(); }, 1000);
+          this.textContent = "Pausar Cronómetro";
+        }
+      });
+
+      document.getElementById("btnTimerReset").addEventListener("click", function () {
+        clearInterval(timerId);
+        timerId = null;
+        elapsedSec = 0;
+        document.getElementById("btnTimerToggle").textContent = "Iniciar Cronómetro";
+        updateTimerUI();
+      });
+
+      window.addEventListener("keydown", (ev) => {
+        if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") { ev.preventDefault(); sendCmd("next"); }
+        else if (ev.key === "ArrowLeft" || ev.key === "PageUp") { ev.preventDefault(); sendCmd("prev"); }
+        else if (ev.key === "t" || ev.key === "T") { ev.preventDefault(); sendCmd("toggleTheme"); }
+      });
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === "pyday_state" && ev.newValue) {
+          try { applyState(JSON.parse(ev.newValue)); } catch (_e) {}
+        } else if (ev.key === "pyday_theme" && ev.newValue) {
+          applyTheme(ev.newValue);
+        }
+      });
+      if (bc) {
+        bc.addEventListener("message", (ev) => {
+          if (ev.data && ev.data.type === "PYDAY_STATE") applyState(ev.data);
+        });
+      }
+      window.addEventListener("message", (ev) => {
+        if (ev.data && ev.data.type === "PYDAY_STATE") applyState(ev.data);
+      });
+    });
+  </script>
+</body>
+</html>

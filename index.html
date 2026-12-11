@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    (function () {
+      try {
+        var q = new URLSearchParams(window.location.search).get('theme');
+        var stored = localStorage.getItem('pyday_theme');
+        var theme = (q === 'light' || q === 'dark') ? q : (stored === 'light' || stored === 'dark' ? stored : 'dark');
+        document.documentElement.dataset.theme = theme;
+      } catch (_e) { document.documentElement.dataset.theme = 'dark'; }
+    })();
+  </script>
+  <title>RAG en Producción con Python — Guía PyDay Lima 2026 · Jesus Rojas</title>
+  <meta name="description" content="Guía detallada de la charla 'Arquitectura Backend resiliente en Python para sistemas RAG en producción' (PyDay Lima 2026): RAG, ingesta, chunks, embeddings, bases vectoriales, HNSW, inferencia, arquitectura productiva, Advanced RAG y Agentic RAG.">
+  <meta property="og:title" content="RAG en Producción con Python — PyDay Lima 2026">
+  <meta property="og:description" content="Presentación, guía detallada (PDF) y diagramas de arquitectura RAG productiva.">
+  <meta property="og:image" content="assets/diagrams/slide-14.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338BDF8' stroke-width='2'%3E%3Crect x='4' y='4' width='16' height='16' rx='2'/%3E%3Crect x='9' y='9' width='6' height='6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/docs.css?v=1">
+</head>
+<body>
+  <!-- Sprite de íconos (mismo set Lucide-style de la presentación) -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+    <defs>
+      <symbol id="ico-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+      <symbol id="ico-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></symbol>
+      <symbol id="ico-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></symbol>
+      <symbol id="ico-dna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M4 14h10"/><path d="M4 8h16"/><path d="M4 4h8"/><circle cx="18" cy="14" r="2"/><circle cx="15" cy="4" r="2"/></symbol>
+      <symbol id="ico-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+      <symbol id="ico-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+      <symbol id="ico-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+      <symbol id="ico-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.9L19 10l-5.1 2.1L12 17l-1.9-4.9L5 10l5.1-2.1z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+      <symbol id="ico-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></symbol>
+      <symbol id="ico-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+      <symbol id="ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+      <symbol id="ico-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+      <symbol id="ico-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+      <symbol id="ico-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+      <symbol id="ico-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+      <symbol id="ico-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+      <symbol id="ico-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+      <symbol id="ico-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+      <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+      <symbol id="ico-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+      <symbol id="ico-linkedin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></symbol>
+      <symbol id="ico-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><polygon points="10 7 15 10 10 13 10 7"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+      <symbol id="ico-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+      <symbol id="ico-github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></symbol>
+      <symbol id="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+      <symbol id="ico-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="page-bg" aria-hidden="true"></div>
+  <div class="read-progress" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#inicio">
+      <span class="brand-badge"><svg width="20" height="20"><use href="#ico-cpu"/></svg></span>
+      <span>RAG en Producción<small>PYDAY LIMA 2026 · UTEC</small></span>
+    </a>
+    <nav class="topnav" aria-label="Accesos rápidos">
+      <a class="btn primary" href="presentacion/index.html"><svg><use href="#ico-play"/></svg><span class="lbl">Presentación</span></a>
+      <a class="btn" href="downloads/guia-rag-pydaylima.pdf" download><svg><use href="#ico-download"/></svg><span class="lbl">Guía PDF</span></a>
+      <a class="btn" href="https://github.com/jrojas-python/rag-pydaylima" target="_blank" rel="noopener"><svg><use href="#ico-github"/></svg><span class="lbl">GitHub</span></a>
+      <button id="btnTheme" class="btn" type="button" title="Alternar tema (T)"><svg><use href="#ico-moon"/></svg><span class="lbl">Modo Claro</span></button>
+    </nav>
+  </header>
+
+  <!-- ===================================================== HERO -->
+  <section class="hero" id="inicio">
+    <div class="hero-inner">
+      <span class="eyebrow">PYDAY LIMA 2026 · AULA MAGNA UTEC · 11 DIC 2026</span>
+      <h1>Arquitectura Backend <span class="hl-online">resiliente</span> en Python para sistemas <span class="hl-ai">RAG</span> en producción</h1>
+      <p class="lead">Material de apoyo de la charla: la presentación completa, una guía que profundiza en cada concepto (qué es RAG, ingesta, chunks, embeddings, bases vectoriales, indexación, inferencia, Advanced RAG y Agentic RAG) y los diagramas de la arquitectura productiva.</p>
+      <div class="hero-speaker">
+        <img src="assets/img/jesus-rojas.jpg" alt="Jesus Rojas">
+        <div>
+          <strong>Jesus Rojas</strong>
+          <span>Senior Python Backend Developer &amp; AI Engineer · <a href="https://www.linkedin.com/in/jesus-rojas-python/" target="_blank" rel="noopener">/in/jesus-rojas-python/</a></span>
+        </div>
+      </div>
+
+      <div class="cta-grid" id="recursos">
+        <div class="glass-card cta-card tone-online">
+          <span class="icon-badge"><svg><use href="#ico-play"/></svg></span>
+          <span class="cta-title">1 · Ver la presentación</span>
+          <span class="cta-meta">La presentación viva en HTML (16 láminas, animaciones, modo claro con <code>T</code>). Navega con <code>←</code> <code>→</code>.</span>
+          <div class="cta-links">
+            <a class="btn primary" href="presentacion/index.html"><svg><use href="#ico-play"/></svg>Abrir online</a>
+          </div>
+        </div>
+        <div class="glass-card cta-card tone-resilience">
+          <span class="icon-badge"><svg><use href="#ico-download"/></svg></span>
+          <span class="cta-title">2 · Descargar la presentación</span>
+          <span class="cta-meta">PDF con las 16 láminas en su estado final, o el ZIP offline (abre <code>index.html</code> sin internet).</span>
+          <div class="cta-links">
+            <a class="btn" href="downloads/presentacion-rag-pydaylima.pdf" download><svg><use href="#ico-download"/></svg>PDF</a>
+            <a class="btn" href="downloads/presentacion-rag-pydaylima-offline.zip" download><svg><use href="#ico-download"/></svg>ZIP offline</a>
+          </div>
+        </div>
+        <div class="glass-card cta-card tone-ai">
+          <span class="icon-badge"><svg><use href="#ico-book"/></svg></span>
+          <span class="cta-title">3 · Guía detallada (PDF)</span>
+          <span class="cta-meta">Esta misma guía en PDF para leer o imprimir: definiciones, diagramas, ejemplos en Python y referencias.</span>
+          <div class="cta-links">
+            <a class="btn" href="downloads/guia-rag-pydaylima.pdf" download><svg><use href="#ico-download"/></svg>Guía PDF</a>
+            <a class="btn" href="#que-es-rag"><svg><use href="#ico-book"/></svg>Leer aquí</a>
+          </div>
+        </div>
+        <div class="glass-card cta-card tone-pain">
+          <span class="icon-badge"><svg><use href="#ico-layers"/></svg></span>
+          <span class="cta-title">4 · Arquitectura productiva</span>
+          <span class="cta-meta">El diagrama final de la arquitectura RAG en producción y su evolución pieza por pieza.</span>
+          <div class="cta-links">
+            <a class="btn" href="#arquitectura"><svg><use href="#ico-layers"/></svg>Ver diagramas</a>
+            <a class="btn" href="assets/diagrams/slide-14.png" download><svg><use href="#ico-download"/></svg>PNG</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="toc glass-card" aria-label="Índice">
+      <p class="toc-title">CONTENIDO</p>
+      <ol>
+        <li><a href="#que-es-rag">1. ¿Qué es RAG?</a></li>
+        <li><a href="#ingesta">2. Ingesta (offline)</a></li>
+        <li class="sub"><a href="#carga">2.1 Carga y parsing</a></li>
+        <li class="sub"><a href="#chunking">2.2 Chunking: ¿qué es un chunk?</a></li>
+        <li class="sub"><a href="#embeddings">2.3 Embeddings</a></li>
+        <li class="sub"><a href="#vector-db">2.4 Base de datos vectorial</a></li>
+        <li class="sub"><a href="#indexacion">2.5 Indexación (HNSW)</a></li>
+        <li><a href="#inferencia">3. Inferencia (online)</a></li>
+        <li class="sub"><a href="#vectorizar-pregunta">3.1 Vectorizar la pregunta</a></li>
+        <li class="sub"><a href="#retrieval">3.2 Retrieval</a></li>
+        <li class="sub"><a href="#augmentation">3.3 Augmentation y generación</a></li>
+        <li><a href="#produccion">4. Del Naive RAG a producción</a></li>
+        <li><a href="#arquitectura">5. Arquitectura RAG productiva</a></li>
+        <li><a href="#advanced-rag">6. Advanced RAG</a></li>
+        <li class="sub"><a href="#query-rewriting">6.1 Query Rewriting</a></li>
+        <li class="sub"><a href="#hibrida">6.2 Búsqueda Híbrida</a></li>
+        <li class="sub"><a href="#reranking">6.3 Reranking</a></li>
+        <li><a href="#agentic-rag">7. Agentic RAG + MCP</a></li>
+        <li><a href="#glosario">8. Glosario</a></li>
+        <li><a href="#referencias">9. Referencias</a></li>
+      </ol>
+    </aside>
+
+    <main class="content">
+
+      <!-- ===================================================== 1. RAG -->
+      <section class="doc-section first" id="que-es-rag">
+        <div class="section-kicker">01 // FUNDAMENTOS</div>
+        <h2>¿Qué es <span class="hl-online">RAG</span>?</h2>
+        <p class="subtitle">Retrieval-Augmented Generation: un patrón de arquitectura que conecta un LLM con tus datos al momento de responder.</p>
+
+        <p>Un modelo de lenguaje (LLM) aprende durante su entrenamiento una enorme cantidad de conocimiento general, pero ese conocimiento <strong>queda congelado</strong> en la fecha de corte del entrenamiento y <strong>no incluye tus datos privados</strong>: manuales internos, políticas de la empresa, contratos, tickets de soporte o el catálogo de productos de hoy. Si le preguntas algo que no aprendió, tiende a “rellenar el vacío” con una respuesta plausible pero falsa: una <em>alucinación</em>.</p>
+        <p><strong>RAG</strong> (Lewis et al., 2020) resuelve esto sin reentrenar el modelo: antes de generar, el sistema <strong>busca</strong> la información relevante en una fuente externa y la <strong>inyecta como contexto</strong> en el prompt. El LLM deja de ser la fuente de la verdad y pasa a ser un <em>redactor</em> que razona sobre evidencia que tú controlas.</p>
+
+        <div class="card-grid">
+          <div class="glass-card mini-card tone-resilience">
+            <span class="icon-badge"><svg><use href="#ico-search"/></svg></span>
+            <h4><span class="hl-resilience">R</span>etrieval · Recuperar</h4>
+            <p>Buscar en una base de conocimiento los fragmentos más relevantes para la pregunta, normalmente por <strong>significado</strong> (búsqueda semántica).</p>
+          </div>
+          <div class="glass-card mini-card tone-online">
+            <span class="icon-badge"><svg><use href="#ico-message"/></svg></span>
+            <h4><span class="hl-online">A</span>ugmented · Aumentar</h4>
+            <p>Enriquecer el prompt: instrucciones + fragmentos recuperados + historial + pregunta del usuario.</p>
+          </div>
+          <div class="glass-card mini-card tone-ai">
+            <span class="icon-badge"><svg><use href="#ico-sparkles"/></svg></span>
+            <h4><span class="hl-ai">G</span>eneration · Generar</h4>
+            <p>El LLM redacta la respuesta <strong>apoyándose en el contexto</strong> entregado, idealmente citando la fuente.</p>
+          </div>
+        </div>
+
+        <h4>¿Por qué RAG y no solo fine-tuning?</h4>
+        <div class="table-wrap glass-card">
+          <table>
+            <thead><tr><th>Criterio</th><th>RAG</th><th>Fine-tuning</th></tr></thead>
+            <tbody>
+              <tr><td>Datos que cambian a diario</td><td>Basta con re-indexar el documento</td><td>Requiere reentrenar</td></tr>
+              <tr><td>Trazabilidad / citas</td><td>Sabes qué fragmentos se usaron</td><td>El conocimiento queda “dentro” de los pesos</td></tr>
+              <tr><td>Control de acceso</td><td>Se filtra por usuario/rol en la búsqueda</td><td>Difícil: el modelo “sabe” todo</td></tr>
+              <tr><td>Costo de arranque</td><td>Bajo (pipeline + base vectorial)</td><td>Alto (datos etiquetados, GPU, evaluación)</td></tr>
+              <tr><td>Ideal para…</td><td>Conocimiento factual y actualizable</td><td>Estilo, formato, tareas muy específicas</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>No son excluyentes: muchos sistemas usan un modelo ajustado <em>y</em> RAG. Todo sistema RAG se divide en dos mundos: la <strong class="hl-resilience">Ingesta (offline)</strong>, que prepara el conocimiento antes de que llegue el primer usuario, y la <strong class="hl-online">Inferencia (online / Hot Path)</strong>, que ocurre mientras el usuario espera.</p>
+
+        <figure class="shot">
+          <img src="assets/diagrams/slide-02.png" alt="Lámina 02: RAG dividido en Ingesta offline e Inferencia online" loading="lazy">
+          <figcaption>Lámina 02 · Los dos mundos de un RAG: 1. Ingesta (offline) y 2. Inferencia (online / Hot Path).</figcaption>
+        </figure>
+      </section>
+
+      <!-- ===================================================== 2. INGESTA -->
+      <section class="doc-section tone-resilience" id="ingesta">
+        <div class="section-kicker">02 // INGESTA · OFFLINE</div>
+        <h2>Ingesta: preparar el conocimiento</h2>
+        <p class="subtitle">Documentos → Parsing → Chunking → Embeddings → Indexación en la base vectorial.</p>
+        <p>La ingesta es un <strong>pipeline de datos</strong> (tipo ETL) que corre en segundo plano: al cargar documentos nuevos, de forma programada o por eventos (un archivo subido a un bucket, un cambio en el CMS). Su calidad determina el techo de calidad de todo el RAG: <em>si el fragmento correcto no está bien indexado, ningún LLM podrá responder bien</em>.</p>
+
+        <h3 id="carga"><span class="step-num">2.1</span> Carga, parsing y limpieza</h3>
+        <p><strong>Carga (loading):</strong> conectores que leen las fuentes: PDFs, Word, HTML, Confluence/Notion, bases SQL, tickets, correos, transcripciones.</p>
+        <p><strong>Parsing:</strong> convertir cada formato en texto estructurado. Es más difícil de lo que parece: los PDFs tienen columnas, encabezados y pies de página repetidos, tablas e imágenes. Herramientas de layout/OCR conservan la estructura (títulos, listas, tablas en Markdown), lo que luego mejora el chunking.</p>
+        <p><strong>Limpieza y enriquecimiento:</strong> quitar ruido (headers repetidos, índices, saltos de línea rotos), normalizar espacios y codificación, eliminar duplicados y, sobre todo, <strong>adjuntar metadata</strong>: fuente, título, sección, página, fecha, idioma, área, nivel de acceso. La metadata permitirá filtrar (“solo documentos vigentes de RR.HH.”) y citar la fuente en la respuesta.</p>
+
+        <h3 id="chunking"><span class="step-num">2.2</span> Chunking: ¿qué es un chunk?</h3>
+        <p>Un <strong>chunk</strong> (fragmento) es un trozo autocontenido de un documento —un párrafo, una sección, una fila de FAQ— que se convierte en la <strong>unidad mínima de búsqueda y de contexto</strong>. No se indexa el documento completo por tres razones:</p>
+        <ul>
+          <li><strong>Precisión:</strong> un embedding de 50 páginas “promedia” muchos temas y pierde el detalle; uno de un párrafo representa una idea concreta.</li>
+          <li><strong>Ventana de contexto y costo:</strong> al LLM solo enviamos los 3–8 fragmentos relevantes, no manuales enteros (menos tokens, menos latencia, menos costo).</li>
+          <li><strong>Límites del modelo de embeddings:</strong> cada modelo acepta un máximo de tokens por entrada (p. ej. 512 u 8 192).</li>
+        </ul>
+
+        <figure class="glass-card diagram">
+          <svg viewBox="0 0 900 300" role="img" aria-label="Documento dividido en tres chunks con solapamiento">
+            <text x="20" y="28" class="svg-meta" font-size="14">DOCUMENTO ORIGINAL · politica_devoluciones.pdf</text>
+            <rect x="20" y="40" width="860" height="44" rx="10" class="svg-box-rect stroke-muted"/>
+            <g class="fill-muted" opacity="0.55">
+              <rect x="34" y="52" width="200" height="6" rx="3"/><rect x="244" y="52" width="150" height="6" rx="3"/><rect x="404" y="52" width="230" height="6" rx="3"/><rect x="644" y="52" width="220" height="6" rx="3"/>
+              <rect x="34" y="66" width="120" height="6" rx="3"/><rect x="164" y="66" width="260" height="6" rx="3"/><rect x="434" y="66" width="180" height="6" rx="3"/><rect x="624" y="66" width="160" height="6" rx="3"/>
+            </g>
+            <!-- zonas de overlap -->
+            <rect x="290" y="96" width="40" height="190" class="fill-pain" opacity="0.13"/>
+            <rect x="560" y="96" width="40" height="190" class="fill-pain" opacity="0.13"/>
+            <rect x="20" y="110" width="310" height="40" rx="10" class="svg-box-rect stroke-resilience"/>
+            <text x="36" y="136" class="svg-label" font-size="15">Chunk 1 · “Plazos de devolución”</text>
+            <rect x="290" y="166" width="310" height="40" rx="10" class="svg-box-rect stroke-online"/>
+            <text x="306" y="192" class="svg-label" font-size="15">Chunk 2 · “Condiciones del producto”</text>
+            <rect x="560" y="222" width="320" height="40" rx="10" class="svg-box-rect stroke-ai"/>
+            <text x="576" y="248" class="svg-label" font-size="15">Chunk 3 · “Reembolsos y medios de pago”</text>
+            <text x="310" y="282" text-anchor="middle" class="svg-meta fill-pain" font-size="12" style="fill:var(--accent-pain)">overlap</text>
+            <text x="580" y="282" text-anchor="middle" class="svg-meta" font-size="12" style="fill:var(--accent-pain)">overlap</text>
+            <text x="20" y="182" class="svg-meta" font-size="12">~400–800 tokens</text>
+            <text x="20" y="200" class="svg-meta" font-size="12">+ metadata (pág., sección)</text>
+          </svg>
+          <figcaption>Un documento se divide en chunks; el <strong>overlap</strong> (solapamiento, típicamente 10–20 %) evita que una idea quede cortada justo en el borde.</figcaption>
+        </figure>
+
+        <h4>Estrategias de chunking</h4>
+        <div class="table-wrap glass-card">
+          <table>
+            <thead><tr><th>Estrategia</th><th>Cómo funciona</th><th>Cuándo usarla</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Tamaño fijo</strong></td><td>Cortar cada N tokens/caracteres con overlap.</td><td>Baseline simple; textos homogéneos.</td></tr>
+              <tr><td><strong>Recursivo</strong></td><td>Intenta cortar por separadores naturales en orden: secciones → párrafos → oraciones → palabras, respetando un tamaño máximo.</td><td>El punto de partida recomendado en la mayoría de casos.</td></tr>
+              <tr><td><strong>Por estructura</strong></td><td>Usa títulos Markdown/HTML, artículos de una ley, filas de una FAQ, funciones de código.</td><td>Documentos bien estructurados; añade el título de la sección a cada chunk.</td></tr>
+              <tr><td><strong>Semántico</strong></td><td>Calcula embeddings por oración y corta donde cambia el tema (cae la similitud).</td><td>Textos largos sin estructura clara (transcripciones).</td></tr>
+              <tr><td><strong>Parent / child</strong></td><td>Busca con chunks pequeños (precisos) pero entrega al LLM el bloque “padre” más grande (más contexto).</td><td>Cuando necesitas precisión en la búsqueda y contexto en la respuesta.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout glass-card tone-resilience">
+          <span class="icon-badge"><svg><use href="#ico-target"/></svg></span>
+          <div><strong class="callout-title">Regla práctica</strong><p>Empieza con chunks recursivos de ~500 tokens y 10–15 % de overlap, antepone el título del documento/sección al texto del chunk y <strong>mide</strong> con un set de preguntas reales antes de optimizar. Chunks muy pequeños pierden contexto; muy grandes diluyen el significado.</p></div>
+        </div>
+
+        <h3 id="embeddings"><span class="step-num">2.3</span> Embeddings: convertir significado en números</h3>
+        <p>Un <strong>embedding</strong> es un vector de números reales (p. ej. 384, 768, 1 536 o 3 072 dimensiones) que representa el <strong>significado</strong> de un texto. Lo produce un <em>modelo de embeddings</em> (una red tipo Transformer entrenada con pares de textos similares/no similares) de forma que <strong>textos con significado parecido quedan cerca en el espacio vectorial</strong>, aunque no compartan palabras: “¿cuántos días tengo para devolver?” queda cerca de “el plazo de devolución es de 30 días”.</p>
+
+        <figure class="glass-card diagram">
+          <svg viewBox="0 0 900 430" role="img" aria-label="Espacio vectorial de embeddings con clusters por tema y la pregunta cerca del cluster correcto">
+            <defs>
+              <marker id="em-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--accent-pain)"/></marker>
+              <marker id="em-arr2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--text-muted)"/></marker>
+              <marker id="em-arr3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--accent-resilience)"/></marker>
+            </defs>
+            <line x1="60" y1="390" x2="640" y2="390" class="stroke-muted" stroke-width="1.5"/>
+            <line x1="60" y1="390" x2="60" y2="30" class="stroke-muted" stroke-width="1.5"/>
+            <text x="640" y="410" text-anchor="end" class="svg-meta" font-size="12">dimensión 1</text>
+            <text x="70" y="40" class="svg-meta" font-size="12">dimensión 2</text>
+            <!-- clusters -->
+            <ellipse cx="250" cy="120" rx="120" ry="62" fill="var(--accent-resilience-soft)" class="stroke-resilience" stroke-dasharray="4 6"/>
+            <text x="250" y="70" text-anchor="middle" class="svg-label" font-size="14" style="fill:var(--accent-resilience)">Devoluciones</text>
+            <circle cx="210" cy="110" r="6" class="fill-resilience"/><text x="222" y="114" class="svg-meta" font-size="12">plazo de devolución</text>
+            <circle cx="290" cy="140" r="6" class="fill-resilience"/><text x="302" y="144" class="svg-meta" font-size="12">reembolso</text>
+            <circle cx="180" cy="150" r="6" class="fill-resilience"/><text x="140" y="172" class="svg-meta" font-size="12">cambio de producto</text>
+
+            <ellipse cx="520" cy="230" rx="105" ry="55" fill="var(--accent-ai-soft)" class="stroke-ai" stroke-dasharray="4 6"/>
+            <text x="520" y="186" text-anchor="middle" class="svg-label" font-size="14" style="fill:var(--accent-ai)">Pagos</text>
+            <circle cx="480" cy="225" r="6" class="fill-ai"/><text x="492" y="229" class="svg-meta" font-size="12">tarjeta rechazada</text>
+            <circle cx="545" cy="255" r="6" class="fill-ai"/><text x="557" y="259" class="svg-meta" font-size="12">pago en cuotas</text>
+
+            <ellipse cx="300" cy="320" rx="110" ry="45" fill="var(--accent-online-soft)" class="stroke-online" stroke-dasharray="4 6"/>
+            <text x="300" y="290" text-anchor="middle" class="svg-label" font-size="14" style="fill:var(--accent-online)">Envíos</text>
+            <circle cx="260" cy="320" r="6" class="fill-online"/><text x="272" y="324" class="svg-meta" font-size="12">tiempo de entrega</text>
+            <circle cx="330" cy="345" r="6" class="fill-online"/><text x="342" y="349" class="svg-meta" font-size="12">rastreo del pedido</text>
+
+            <!-- vectores desde el origen -->
+            <line x1="60" y1="390" x2="205" y2="116" stroke="var(--accent-resilience)" stroke-width="2" marker-end="url(#em-arr3)"/>
+            <line x1="60" y1="390" x2="236" y2="102" stroke="var(--accent-pain)" stroke-width="2.4" marker-end="url(#em-arr)"/>
+            <line x1="60" y1="390" x2="538" y2="257" stroke="var(--text-muted)" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#em-arr2)"/>
+            <path d="M 112 293 A 110 110 0 0 1 124 289" fill="none" stroke="var(--accent-pain)" stroke-width="2"/>
+            <text x="128" y="300" class="svg-meta" font-size="13" style="fill:var(--accent-pain)">θ pequeño</text>
+            <path d="M 158 352 A 105 105 0 0 0 120 300" fill="none" stroke="var(--text-muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+            <text x="166" y="372" class="svg-meta" font-size="12">θ grande</text>
+            <!-- query -->
+            <polygon points="240,86 245,98 258,98 248,106 252,118 240,111 228,118 232,106 222,98 235,98" class="fill-pain"/>
+
+            <!-- panel derecho -->
+            <rect x="670" y="40" width="210" height="350" rx="14" class="svg-box-rect stroke-pain"/>
+            <text x="686" y="70" class="svg-label" font-size="14" style="fill:var(--accent-pain)">★ Pregunta</text>
+            <text x="686" y="94" class="svg-meta" font-size="12">“¿Cuántos días tengo</text>
+            <text x="686" y="112" class="svg-meta" font-size="12">para devolver?”</text>
+            <text x="686" y="146" class="svg-label" font-size="13">Embedding (1 536 dim)</text>
+            <text x="686" y="168" class="svg-meta" font-size="12">[ 0.021, -0.113,</text>
+            <text x="686" y="186" class="svg-meta" font-size="12">  0.487,  0.009,</text>
+            <text x="686" y="204" class="svg-meta" font-size="12">  …, -0.064 ]</text>
+            <text x="686" y="240" class="svg-label" font-size="13">Similitud coseno</text>
+            <text x="686" y="262" class="svg-meta" font-size="12" style="fill:var(--accent-resilience)">plazo devolución 0.91</text>
+            <text x="686" y="282" class="svg-meta" font-size="12" style="fill:var(--accent-resilience)">reembolso        0.78</text>
+            <text x="686" y="302" class="svg-meta" font-size="12">tiempo entrega   0.41</text>
+            <text x="686" y="322" class="svg-meta" font-size="12">pago en cuotas   0.22</text>
+            <text x="686" y="360" class="svg-meta" font-size="11">valores ilustrativos</text>
+          </svg>
+          <figcaption>Proyección 2D de un espacio de cientos de dimensiones: los textos se agrupan por tema. La pregunta (★) cae junto a “plazo de devolución”: el ángulo θ entre ambos vectores es pequeño ⇒ alta similitud.</figcaption>
+        </figure>
+
+        <h4>¿Cómo se mide la cercanía?</h4>
+        <p>La métrica más usada es la <strong>similitud coseno</strong>: mide el ángulo entre dos vectores, ignorando su longitud. Vale 1 si apuntan en la misma dirección (mismo significado), ~0 si no tienen relación.</p>
+        <div class="formula glass-card">
+          cos(θ) =
+          <span class="frac"><span>A · B</span><span>‖A‖ · ‖B‖</span></span>
+          =
+          <span class="frac"><span>Σ Aᵢ·Bᵢ</span><span>√(Σ Aᵢ²) · √(Σ Bᵢ²)</span></span>
+          <small>Otras métricas: producto punto (equivale al coseno si los vectores están normalizados) y distancia euclidiana (L2).</small>
+        </div>
+        <div class="callout glass-card tone-ai">
+          <span class="icon-badge"><svg><use href="#ico-alert"/></svg></span>
+          <div><strong class="callout-title">Regla de oro</strong><p>Los documentos y las preguntas <strong>deben vectorizarse con el mismo modelo de embeddings</strong> (y la misma versión). Vectores de modelos distintos viven en espacios distintos y no son comparables: si cambias de modelo, debes re-indexar todo.</p></div>
+        </div>
+
+        <h3 id="vector-db"><span class="step-num">2.4</span> Base de datos vectorial</h3>
+        <p>Una <strong>base de datos vectorial</strong> almacena, por cada chunk, tres cosas: el <strong>vector</strong> (embedding), el <strong>texto original</strong> y su <strong>metadata</strong>. Su operación principal no es “buscar donde <code>id = 42</code>”, sino <strong>“dame los <em>k</em> vectores más parecidos a este vector”</strong> (búsqueda de vecinos más cercanos, <em>k-NN</em>), combinada con filtros de metadata.</p>
+        <div class="code-window">
+          <div class="code-header"><span class="code-dot c1"></span><span class="code-dot c2"></span><span class="code-dot c3"></span><span class="code-filename">registro en la base vectorial</span></div>
+<pre><code class="language-python">{
+    "id": "politica_devoluciones.pdf#chunk-07",
+    "vector": [0.021, -0.113, 0.487, ..., -0.064],   # 1536 dimensiones
+    "text": "Política de devoluciones > Plazos: el cliente dispone de 30 días...",
+    "metadata": {"source": "politica_devoluciones.pdf", "page": 3,
+                 "section": "Plazos", "area": "postventa", "updated_at": "2026-10-01"}
+}</code></pre>
+        </div>
+        <p>Opciones habituales: motores dedicados (Qdrant, Milvus, Weaviate, Pinecone, Chroma), extensiones de bases existentes (PostgreSQL + <code>pgvector</code>, Redis, MongoDB Atlas, OpenSearch/Elasticsearch) o servicios gestionados de cada nube. Para empezar en Python, <code>pgvector</code> o Qdrant en Docker son excelentes.</p>
+
+        <h3 id="indexacion"><span class="step-num">2.5</span> ¿Cómo se indexa? De la fuerza bruta a HNSW</h3>
+        <p>La forma ingenua de buscar es <strong>fuerza bruta</strong> (índice <em>flat</em>): comparar la pregunta contra <em>todos</em> los vectores. Es exacta pero cuesta <code>O(N)</code>: con 10 millones de vectores de 1 536 dimensiones son ~15 000 millones de multiplicaciones por consulta. Por eso las bases vectoriales construyen <strong>índices ANN</strong> (<em>Approximate Nearest Neighbor</em>): sacrifican un poquito de exactitud (p. ej. 95–99 % de <em>recall</em>) a cambio de búsquedas de milisegundos.</p>
+
+        <div class="card-grid">
+          <div class="glass-card mini-card tone-online"><h4>Flat (exacto)</h4><p>Compara contra todo. Perfecto hasta decenas de miles de vectores o como referencia para medir recall.</p></div>
+          <div class="glass-card mini-card tone-ai"><h4>IVF (clusters)</h4><p>Agrupa los vectores con k-means; al buscar, solo revisa los clusters más cercanos a la pregunta (<code>nprobe</code>).</p></div>
+          <div class="glass-card mini-card tone-resilience"><h4>HNSW (grafo)</h4><p>El estándar de facto: un grafo de “mundo pequeño” en varias capas. Búsquedas ~<code>O(log N)</code> con recall muy alto.</p></div>
+          <div class="glass-card mini-card tone-pain"><h4>PQ (compresión)</h4><p><em>Product Quantization</em>: comprime vectores en códigos cortos para ahorrar memoria; suele combinarse con IVF.</p></div>
+        </div>
+
+        <h4>HNSW: Hierarchical Navigable Small World</h4>
+        <p>Propuesto por Malkov y Yashunin (2016), HNSW es usado por pgvector, Qdrant, Weaviate, Milvus, Elasticsearch y otros. Combina dos ideas:</p>
+        <ul>
+          <li><strong>Grafo de mundo pequeño navegable:</strong> cada vector es un nodo conectado a sus vecinos más cercanos (como los “seis grados de separación”): desde cualquier nodo se llega a cualquier otro en pocos saltos.</li>
+          <li><strong>Jerarquía tipo <em>skip list</em>:</strong> la capa 0 contiene <em>todos</em> los vectores; cada capa superior contiene una fracción exponencialmente menor, conectada con enlaces “largos” que funcionan como autopistas.</li>
+        </ul>
+
+        <figure class="glass-card diagram">
+          <svg viewBox="0 0 900 540" role="img" aria-label="Índice HNSW de tres capas con la ruta de búsqueda descendiendo hacia la pregunta">
+            <defs>
+              <marker id="hn-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--accent-pain)"/></marker>
+            </defs>
+            <!-- capas -->
+            <polygon points="140,40 860,40 800,140 80,140" fill="var(--accent-ai-soft)" class="stroke-ai" stroke-width="1.4"/>
+            <polygon points="140,200 860,200 800,300 80,300" fill="var(--accent-online-soft)" class="stroke-online" stroke-width="1.4"/>
+            <polygon points="140,360 860,360 800,490 80,490" fill="var(--accent-resilience-soft)" class="stroke-resilience" stroke-width="1.4"/>
+            <text x="20" y="30" class="svg-label" font-size="14" style="fill:var(--accent-ai)">Capa 2 · pocos nodos, saltos largos</text>
+            <text x="20" y="192" class="svg-label" font-size="14" style="fill:var(--accent-online)">Capa 1 · más nodos</text>
+            <text x="20" y="352" class="svg-label" font-size="14" style="fill:var(--accent-resilience)">Capa 0 · todos los vectores, vecinos cercanos</text>
+
+            <!-- conectores verticales -->
+            <g stroke="var(--text-muted)" stroke-width="1.2" stroke-dasharray="3 5">
+              <line x1="260" y1="95" x2="260" y2="255"/><line x1="260" y1="255" x2="260" y2="420"/>
+              <line x1="560" y1="80" x2="560" y2="240"/><line x1="560" y1="240" x2="560" y2="405"/>
+              <line x1="720" y1="110" x2="720" y2="270"/><line x1="720" y1="270" x2="720" y2="440"/>
+              <line x1="470" y1="280" x2="470" y2="450"/>
+            </g>
+
+            <!-- aristas capa 2 -->
+            <g stroke="var(--accent-ai)" stroke-width="1.6" opacity="0.7">
+              <line x1="260" y1="95" x2="560" y2="80"/><line x1="560" y1="80" x2="720" y2="110"/>
+            </g>
+            <!-- aristas capa 1 -->
+            <g stroke="var(--accent-online)" stroke-width="1.4" opacity="0.65">
+              <line x1="260" y1="255" x2="380" y2="225"/><line x1="380" y1="225" x2="560" y2="240"/><line x1="560" y1="240" x2="470" y2="280"/>
+              <line x1="470" y1="280" x2="260" y2="255"/><line x1="560" y1="240" x2="650" y2="215"/><line x1="650" y1="215" x2="720" y2="270"/><line x1="560" y1="240" x2="720" y2="270"/>
+            </g>
+            <!-- aristas capa 0 -->
+            <g stroke="var(--accent-resilience)" stroke-width="1.2" opacity="0.55">
+              <line x1="180" y1="465" x2="260" y2="420"/><line x1="260" y1="420" x2="330" y2="385"/><line x1="260" y1="420" x2="300" y2="450"/>
+              <line x1="300" y1="450" x2="390" y2="470"/><line x1="330" y1="385" x2="420" y2="410"/><line x1="420" y1="410" x2="390" y2="470"/>
+              <line x1="420" y1="410" x2="470" y2="450"/><line x1="470" y1="450" x2="390" y2="470"/><line x1="470" y1="450" x2="520" y2="475"/>
+              <line x1="470" y1="450" x2="560" y2="405"/><line x1="560" y1="405" x2="640" y2="385"/><line x1="560" y1="405" x2="610" y2="465"/>
+              <line x1="520" y1="475" x2="610" y2="465"/><line x1="640" y1="385" x2="700" y2="400"/><line x1="700" y1="400" x2="720" y2="440"/>
+              <line x1="720" y1="440" x2="770" y2="470"/><line x1="610" y1="465" x2="720" y2="440"/><line x1="420" y1="410" x2="560" y2="405"/>
+            </g>
+
+            <!-- nodos -->
+            <g class="fill-ai"><circle cx="260" cy="95" r="8"/><circle cx="560" cy="80" r="8"/><circle cx="720" cy="110" r="8"/></g>
+            <g class="fill-online"><circle cx="260" cy="255" r="7"/><circle cx="380" cy="225" r="7"/><circle cx="560" cy="240" r="7"/><circle cx="470" cy="280" r="7"/><circle cx="650" cy="215" r="7"/><circle cx="720" cy="270" r="7"/></g>
+            <g class="fill-resilience">
+              <circle cx="180" cy="465" r="6"/><circle cx="260" cy="420" r="6"/><circle cx="330" cy="385" r="6"/><circle cx="300" cy="450" r="6"/><circle cx="390" cy="470" r="6"/>
+              <circle cx="560" cy="405" r="6"/><circle cx="640" cy="385" r="6"/><circle cx="700" cy="400" r="6"/><circle cx="720" cy="440" r="6"/><circle cx="770" cy="470" r="6"/>
+              <circle cx="610" cy="465" r="6"/>
+            </g>
+            <!-- top-k resaltados -->
+            <circle cx="420" cy="410" r="11" fill="none" stroke="var(--accent-pain)" stroke-width="2.4"/><circle cx="420" cy="410" r="6" class="fill-resilience"/>
+            <circle cx="470" cy="450" r="11" fill="none" stroke="var(--accent-pain)" stroke-width="2.4"/><circle cx="470" cy="450" r="6" class="fill-resilience"/>
+            <circle cx="520" cy="475" r="11" fill="none" stroke="var(--accent-pain)" stroke-width="2.4"/><circle cx="520" cy="475" r="6" class="fill-resilience"/>
+
+            <!-- ruta de búsqueda -->
+            <g stroke="var(--accent-pain)" stroke-width="3" fill="none" marker-end="url(#hn-arr)">
+              <path d="M 711 108 L 572 83" class="svg-flow"/>
+              <path d="M 560 92 L 560 228"/>
+              <path d="M 551 246 L 481 276" class="svg-flow"/>
+              <path d="M 470 292 L 470 437"/>
+              <path d="M 462 443 L 428 417" class="svg-flow"/>
+            </g>
+            <!-- query -->
+            <polygon points="455,418 459,428 470,428 461,434 464,445 455,439 446,445 449,434 440,428 451,428" class="fill-pain" transform="translate(-10,-6)"/>
+            <text x="735" y="100" class="svg-meta" font-size="12" style="fill:var(--accent-pain)">① punto de entrada</text>
+            <text x="575" y="160" class="svg-meta" font-size="12" style="fill:var(--accent-pain)">② baja de capa</text>
+            <text x="482" y="370" class="svg-meta" font-size="12" style="fill:var(--accent-pain)">③ refina en capa densa</text>
+            <text x="300" y="525" class="svg-meta" font-size="13" style="fill:var(--accent-pain)">★ pregunta · ◯ vecinos más cercanos devueltos (top-k)</text>
+          </svg>
+          <figcaption>Ilustración propia basada en la figura 1 de Malkov &amp; Yashunin (arXiv:1603.09320) y en la guía de HNSW de Pinecone. La búsqueda entra por la capa superior, avanza codiciosamente hacia el nodo más cercano a la pregunta, baja de capa y repite hasta la capa 0, donde recoge los <em>k</em> vecinos más cercanos.</figcaption>
+        </figure>
+
+        <h4>Construcción y búsqueda paso a paso</h4>
+        <ol>
+          <li><strong>Inserción:</strong> a cada vector nuevo se le asigna al azar una capa máxima (distribución exponencial: casi todos solo en la capa 0, muy pocos llegan arriba). Se conecta con sus <code>M</code> vecinos más cercanos en cada capa donde vive.</li>
+          <li><strong>Búsqueda:</strong> empieza en el punto de entrada de la capa superior; salta al vecino más cercano a la pregunta mientras mejore (búsqueda codiciosa).</li>
+          <li>Cuando ningún vecino está más cerca, <strong>baja a la capa inferior</strong> desde ese mismo nodo y repite.</li>
+          <li>En la <strong>capa 0</strong> mantiene una lista de los <code>ef_search</code> mejores candidatos y devuelve los <em>top-k</em>.</li>
+        </ol>
+        <div class="table-wrap glass-card">
+          <table>
+            <thead><tr><th>Parámetro</th><th>Qué controla</th><th>Trade-off</th></tr></thead>
+            <tbody>
+              <tr><td><code>M</code></td><td>Conexiones por nodo (típico 16–64)</td><td>↑ recall, ↑ memoria y tiempo de construcción</td></tr>
+              <tr><td><code>ef_construction</code></td><td>Candidatos evaluados al construir</td><td>↑ calidad del grafo, ingesta más lenta</td></tr>
+              <tr><td><code>ef_search</code></td><td>Candidatos evaluados al buscar</td><td>↑ recall, ↑ latencia por consulta</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>La ingesta en Python (esqueleto)</h4>
+        <div class="code-window">
+          <div class="code-header"><span class="code-dot c1"></span><span class="code-dot c2"></span><span class="code-dot c3"></span><span class="code-filename">ingest.py</span></div>
+<pre><code class="language-python">
+def split_recursive(text: str, max_chars: int = 2000, overlap: int = 250) -> list[str]:
+    """Chunking simple: corta por párrafos y respeta un tamaño máximo con solapamiento."""
+    chunks, current = [], ""
+    for para in text.split("\n\n"):
+        if len(current) + len(para) > max_chars and current:
+            chunks.append(current.strip())
+            current = current[-overlap:]          # overlap con el chunk anterior
+        current += para + "\n\n"
+    if current.strip():
+        chunks.append(current.strip())
+    return chunks
+
+async def ingest_document(doc, embedder, vector_db) -> int:
+    text = clean(parse(doc.path))                 # 2.1 parsing + limpieza
+    pieces = split_recursive(text)                # 2.2 chunking
+    texts = [f"{doc.title} > {p}" for p in pieces]
+    vectors = await embedder.embed_async(texts)   # 2.3 embeddings (en lote)
+    await vector_db.upsert([                      # 2.4/2.5 guardar + indexar (HNSW)
+        {"id": f"{doc.id}#chunk-{i}", "vector": v, "text": t,
+         "metadata": {"source": doc.path, "area": doc.area, "updated_at": doc.updated_at}}
+        for i, (t, v) in enumerate(zip(texts, vectors))
+    ])
+    return len(texts)
+</code></pre>
+        </div>
+        <p class="muted">Los nombres <code>parse</code>, <code>clean</code>, <code>embedder</code> y <code>vector_db</code> son interfaces genéricas: cámbialos por tu librería preferida (pgvector, Qdrant, etc.). Usa IDs deterministas para que re-ingestar un documento lo <em>actualice</em> en lugar de duplicarlo.</p>
+      </section>
+
+      <!-- ===================================================== 3. INFERENCIA -->
+      <section class="doc-section" id="inferencia">
+        <div class="section-kicker">03 // INFERENCIA · ONLINE (HOT PATH)</div>
+        <h2>Inferencia: responder con el usuario esperando</h2>
+        <p class="subtitle">Pregunta → Embedding → Retrieval Top-K → Prompt + Contexto → LLM → Respuesta.</p>
+        <p>La inferencia es el <strong>camino crítico</strong>: cada milisegundo cuenta porque hay una persona frente a la pantalla. Tiene tres fases que coinciden con las letras de RAG.</p>
+
+        <h3 id="vectorizar-pregunta"><span class="step-num">3.1</span> ¿Cómo se vectoriza la pregunta?</h3>
+        <p>La pregunta del usuario pasa por el <strong>mismo modelo de embeddings</strong> usado en la ingesta y se convierte en un vector <code>q</code> con las mismas dimensiones. Antes conviene <strong>normalizarla</strong>: quitar ruido, resolver referencias con el historial (“¿y para electrónicos?” → “plazo de devolución para electrónicos”) y, si el modelo lo requiere, añadir el prefijo de consulta (algunos modelos distinguen <code>query:</code> de <code>passage:</code>). Es una sola llamada de red de pocos milisegundos y es la que permite comparar la pregunta con todos los chunks <em>por significado</em>.</p>
+
+        <h3 id="retrieval"><span class="step-num">3.2</span> ¿Cómo sucede el retrieval?</h3>
+        <ol>
+          <li><strong>Búsqueda ANN:</strong> la base vectorial recorre su índice (HNSW) con el vector <code>q</code> y obtiene los <em>k</em> chunks más similares (típicamente <code>top_k</code> = 3–10).</li>
+          <li><strong>Filtros de metadata:</strong> en la misma consulta se restringe por área, idioma, vigencia o permisos del usuario (<em>pre-filtering</em>), clave para no filtrar información que el usuario no debe ver.</li>
+          <li><strong>Umbral de similitud:</strong> se descartan resultados por debajo de un score mínimo. Si no queda ninguno, <strong>no hay evidencia</strong> y lo correcto es no llamar al LLM (fail-soft, ver sección 4).</li>
+        </ol>
+        <div class="table-wrap glass-card">
+          <table>
+            <thead><tr><th>#</th><th>Chunk recuperado para “¿Cuántos días tengo para devolver?”</th><th>Score</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Política de devoluciones &gt; Plazos: “El cliente dispone de 30 días calendario…”</td><td><span class="pill resilience">0.91</span></td></tr>
+              <tr><td>2</td><td>Política de devoluciones &gt; Excepciones: “Productos electrónicos: 15 días…”</td><td><span class="pill resilience">0.86</span></td></tr>
+              <tr><td>3</td><td>Reembolsos &gt; Tiempos: “El reembolso se procesa en 5 a 7 días hábiles…”</td><td><span class="pill online">0.74</span></td></tr>
+              <tr><td>—</td><td>Envíos &gt; Cobertura: “Realizamos envíos a todo el Perú…”</td><td><span class="pill pain">0.38 · descartado</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="augmentation"><span class="step-num">3.3</span> Augmentation y generación</h3>
+        <p>Con los chunks recuperados se arma el prompt: <strong>instrucciones del sistema</strong> (rol, tono, “responde solo con el contexto; si no está, dilo”), el <strong>contexto</strong> numerado con sus fuentes, una <strong>ventana acotada del historial</strong> y la <strong>pregunta</strong>. El LLM genera la respuesta, idealmente en <em>streaming</em> (SSE) y citando las fuentes <code>[1]</code>, <code>[2]</code>.</p>
+        <div class="code-window">
+          <div class="code-header"><span class="code-dot c1"></span><span class="code-dot c2"></span><span class="code-dot c3"></span><span class="code-filename">answer.py</span></div>
+<pre><code class="language-python">
+SYSTEM = ("Eres el asistente de postventa. Responde SOLO con el CONTEXTO. "
+          "Si la respuesta no está en el contexto, dilo. Cita las fuentes como [n].")
+
+async def answer(question: str, history: list[dict], embedder, vector_db, llm):
+    q_vec = await embedder.embed_query_async(question)              # 3.1 vectorizar
+    hits = await vector_db.search_async(q_vec, top_k=5,             # 3.2 retrieval
+                                        filter={"area": "postventa"})
+    hits = [h for h in hits if h.score >= 0.70]
+    if not hits:
+        return "No encontré esa información en la documentación."   # fail-soft
+    context = "\n\n".join(f"[{i}] {h.text} (fuente: {h.metadata['source']})"
+                          for i, h in enumerate(hits, start=1))
+    messages = [{"role": "system", "content": SYSTEM}, *history[-10:],
+                {"role": "user", "content": f"CONTEXTO:\n{context}\n\nPREGUNTA: {question}"}]
+    async for token in llm.stream_async(messages):                  # 3.3 generación
+        yield token
+</code></pre>
+        </div>
+      </section>
+
+      <!-- ===================================================== 4. PRODUCCIÓN -->
+      <section class="doc-section tone-pain" id="produccion">
+        <div class="section-kicker">04 // DEL NAIVE RAG A PRODUCCIÓN</div>
+        <h2>Lo expuesto en la charla, en breve</h2>
+        <p class="subtitle">El flujo lineal anterior es el <strong>Naive RAG</strong>: perfecto para una PoC de 1 a 20 usuarios. En producción aparecen cuatro necesidades más una capacidad.</p>
+
+        <div class="card-grid">
+          <div class="glass-card mini-card tone-online">
+            <span class="icon-badge"><svg><use href="#ico-bolt"/></svg></span>
+            <h4>1. Concurrencia</h4>
+            <p>~90 % del tiempo de una petición es espera de red (embeddings, vector DB, LLM). Solución: Frontend separado + <strong>API asíncrona</strong> (FastAPI + clientes async), <strong>N réplicas</strong> detrás de un balanceador y <strong>SSE</strong> para la latencia percibida.</p>
+          </div>
+          <div class="glass-card mini-card tone-resilience">
+            <span class="icon-badge"><svg><use href="#ico-layers"/></svg></span>
+            <h4>2. Memoria externa</h4>
+            <p>Con varias réplicas, el historial en RAM se pierde o se cruza. Contenedores <strong>100 % stateless</strong>: sesiones en <strong>Redis</strong> (TTL deslizante 20 min), respaldo en <strong>NoSQL</strong> para rehidratar y <strong>ventana deslizante</strong> de los últimos turnos.</p>
+          </div>
+          <div class="glass-card mini-card tone-pain">
+            <span class="icon-badge"><svg><use href="#ico-shield"/></svg></span>
+            <h4>3. Failover y contingencia</h4>
+            <p>Tres capas: <strong>failover técnico</strong> (timeout estricto + backoff + LLM secundario), <strong>degradación controlada</strong> (sin contexto no se llama al LLM) y <strong>derivación humana</strong> tras N fallos contados en Redis.</p>
+          </div>
+          <div class="glass-card mini-card tone-ai">
+            <span class="icon-badge"><svg><use href="#ico-chart"/></svg></span>
+            <h4>4. Auditoría y trazas</h4>
+            <p>Snapshot liviano por turno (ruta, grounding, fallbacks) escrito <strong>fuera del camino crítico</strong>: tarea async/thread y, a mayor escala, cola + workers. Un fallo de analítica nunca tumba el chat.</p>
+          </div>
+          <div class="glass-card mini-card tone-online">
+            <span class="icon-badge"><svg><use href="#ico-globe"/></svg></span>
+            <h4>+ Multicanal</h4>
+            <p>Contratos de entrada/salida estándar y un <strong>API Gateway</strong> (auth JWT, cuotas por canal, red privada) para servir Web, WhatsApp y apps internas con el mismo cerebro RAG.</p>
+          </div>
+        </div>
+
+        <div class="code-window">
+          <div class="code-header"><span class="code-dot c1"></span><span class="code-dot c2"></span><span class="code-dot c3"></span><span class="code-filename">resilient_llm.py · lámina 10</span></div>
+<pre><code class="language-python">
+async def answer_resilient(query: str, chunks: list, session: dict) -> str:
+    if not chunks:
+        return safe_fallback(session)  # Fail-soft: sin contexto no llama al LLM
+
+    for attempt in range(2):
+        try:
+            async with asyncio.timeout(4.0):
+                return await primary_llm.generate(query, chunks)
+        except (TimeoutError, RateLimitError):
+            await asyncio.sleep(0.3 * (attempt + 1))
+
+    return await secondary_llm.generate(query, chunks)  # Failover automático
+</code></pre>
+        </div>
+      </section>
+
+      <!-- ===================================================== 5. ARQUITECTURA -->
+      <section class="doc-section tone-resilience" id="arquitectura">
+        <div class="section-kicker">05 // ARQUITECTURA RAG PRODUCTIVA</div>
+        <h2>Diagrama de arquitectura final</h2>
+        <p class="subtitle">Cada caja nació para resolver un problema concreto: escalado, memoria, failover, trazabilidad o disponibilidad multicanal.</p>
+        <figure class="shot">
+          <img src="assets/diagrams/slide-14.png" alt="Arquitectura final de un RAG en producción" loading="lazy">
+          <figcaption>Lámina 14 · Arquitectura final para producción. <a href="assets/diagrams/slide-14.png" download>Descargar PNG</a></figcaption>
+        </figure>
+
+        <div class="table-wrap glass-card">
+          <table>
+            <thead><tr><th>Componente</th><th>Responsabilidad</th><th>Problema que resuelve</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Canales</strong> (Frontend, WhatsApp, Apps)</td><td>Interfaces de usuario vía SSE/REST/Webhook</td><td>Multicanal sin duplicar lógica</td></tr>
+              <tr><td><strong>API Gateway</strong></td><td>Autenticación, cuotas/rate limit por canal</td><td>Seguridad y aislamiento de tráfico</td></tr>
+              <tr><td><strong>RAG Orchestrator</strong></td><td>API async, stateless, SSE, N réplicas; failover, fail-soft, derivación; trazas en segundo plano</td><td>Concurrencia y resiliencia</td></tr>
+              <tr><td><strong>Redis Sesiones</strong></td><td>Estado conversacional (TTL 20 min) + contador de fallos</td><td>Réplicas stateless</td></tr>
+              <tr><td><strong>Base NoSQL</strong></td><td>Historial persistente y rehidratación</td><td>Sesiones expiradas sin errores</td></tr>
+              <tr><td><strong>Vector Database</strong></td><td>Recuperación semántica (índice HNSW + filtros)</td><td>Retrieval</td></tr>
+              <tr><td><strong>LLM Primario / Secundario</strong></td><td>Generación con timeout; respaldo automático</td><td>Caídas y 429 del proveedor</td></tr>
+              <tr><td><strong>Auditoría</strong></td><td>Snapshot y metadata por turno</td><td>Trazabilidad sin latencia</td></tr>
+              <tr><td><strong>Red privada aislada</strong></td><td>Ningún servicio interno expuesto a internet</td><td>Superficie de ataque</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>La evolución, pieza por pieza</h4>
+        <div class="gallery">
+          <figure class="glass-card"><img src="assets/diagrams/slide-04.png" alt="Arquitectura básica" loading="lazy"><figcaption><span class="pill online">04</span> Punto de partida: arquitectura básica</figcaption></figure>
+          <figure class="glass-card"><img src="assets/diagrams/slide-05.png" alt="Concurrencia" loading="lazy"><figcaption><span class="pill online">05</span> + Concurrencia: Frontend + API async</figcaption></figure>
+          <figure class="glass-card"><img src="assets/diagrams/slide-07.png" alt="Memoria externa" loading="lazy"><figcaption><span class="pill resilience">07</span> + Memoria externa: Redis + NoSQL</figcaption></figure>
+          <figure class="glass-card"><img src="assets/diagrams/slide-09.png" alt="Failover" loading="lazy"><figcaption><span class="pill pain">09</span> + Failover: LLM primario y secundario</figcaption></figure>
+          <figure class="glass-card"><img src="assets/diagrams/slide-12.png" alt="Auditoría" loading="lazy"><figcaption><span class="pill ai">12</span> + Auditoría y trazas asíncronas</figcaption></figure>
+          <figure class="glass-card"><img src="assets/diagrams/slide-13.png" alt="Multicanal" loading="lazy"><figcaption><span class="pill online">13</span> + Multicanal con API Gateway</figcaption></figure>
+        </div>
+      </section>
+
+      <!-- ===================================================== 6. ADVANCED RAG -->
+      <section class="doc-section" id="advanced-rag">
+        <div class="section-kicker">06 // SIGUIENTE NIVEL · ADVANCED RAG</div>
+        <h2>Advanced RAG: más precisión en el retrieval</h2>
+        <p class="subtitle">Técnicas que se insertan <em>antes</em> (pre-retrieval), <em>durante</em> y <em>después</em> (post-retrieval) de la búsqueda.</p>
+        <p>El Naive RAG falla sobre todo por <strong>recuperar mal</strong>: la pregunta es ambigua, la búsqueda semántica no encuentra un código exacto, o llegan al LLM fragmentos “parecidos” pero irrelevantes. Advanced RAG ataca cada punto. Cada técnica suma pasos y milisegundos, por eso necesita la base resiliente (timeouts, fail-soft) construida antes.</p>
+
+        <figure class="glass-card diagram">
+          <svg viewBox="0 0 1000 300" role="img" aria-label="Pipeline de Advanced RAG: rewriting, búsqueda híbrida, fusión RRF, reranking y LLM">
+            <defs>
+              <marker id="ad-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--accent-online)"/></marker>
+            </defs>
+            <g stroke="var(--accent-online)" stroke-width="2" fill="none" marker-end="url(#ad-arr)">
+              <path d="M 128 150 L 158 150" class="svg-flow"/>
+              <path d="M 288 140 L 330 95" class="svg-flow"/><path d="M 288 160 L 330 205" class="svg-flow"/>
+              <path d="M 470 95 L 518 140" class="svg-flow"/><path d="M 470 205 L 518 160" class="svg-flow"/>
+              <path d="M 648 150 L 688 150" class="svg-flow"/>
+              <path d="M 838 150 L 868 150" class="svg-flow"/>
+            </g>
+            <rect x="10" y="115" width="118" height="70" rx="12" class="svg-box-rect stroke-online"/>
+            <text x="69" y="146" text-anchor="middle" class="svg-label" font-size="15">Pregunta</text>
+            <text x="69" y="166" text-anchor="middle" class="svg-meta" font-size="11">+ historial</text>
+
+            <rect x="160" y="105" width="128" height="90" rx="12" class="svg-box-rect stroke-online"/>
+            <text x="224" y="140" text-anchor="middle" class="svg-label" font-size="15">1. Query</text>
+            <text x="224" y="160" text-anchor="middle" class="svg-label" font-size="15">Rewriting</text>
+            <text x="224" y="180" text-anchor="middle" class="svg-meta" font-size="11">pre-retrieval</text>
+
+            <rect x="332" y="55" width="138" height="80" rx="12" class="svg-box-rect stroke-ai"/>
+            <text x="401" y="90" text-anchor="middle" class="svg-label" font-size="15">BM25 léxico</text>
+            <text x="401" y="112" text-anchor="middle" class="svg-meta" font-size="11">palabras exactas</text>
+            <rect x="332" y="165" width="138" height="80" rx="12" class="svg-box-rect stroke-ai"/>
+            <text x="401" y="200" text-anchor="middle" class="svg-label" font-size="15">Vectorial</text>
+            <text x="401" y="222" text-anchor="middle" class="svg-meta" font-size="11">significado</text>
+            <text x="401" y="38" text-anchor="middle" class="svg-meta" font-size="12" style="fill:var(--accent-ai)">2. BÚSQUEDA HÍBRIDA</text>
+
+            <rect x="520" y="110" width="128" height="80" rx="12" class="svg-box-rect stroke-ai"/>
+            <text x="584" y="146" text-anchor="middle" class="svg-label" font-size="15">Fusión RRF</text>
+            <text x="584" y="168" text-anchor="middle" class="svg-meta" font-size="11">Top-20 candidatos</text>
+
+            <rect x="690" y="105" width="148" height="90" rx="12" class="svg-box-rect stroke-resilience"/>
+            <text x="764" y="140" text-anchor="middle" class="svg-label" font-size="15">3. Reranking</text>
+            <text x="764" y="160" text-anchor="middle" class="svg-meta" font-size="11">cross-encoder</text>
+            <text x="764" y="180" text-anchor="middle" class="svg-meta" font-size="11" style="fill:var(--accent-resilience)">Top-20 → Top-5</text>
+
+            <rect x="870" y="115" width="120" height="70" rx="12" class="svg-box-rect stroke-ai"/>
+            <text x="930" y="146" text-anchor="middle" class="svg-label" font-size="15">LLM</text>
+            <text x="930" y="166" text-anchor="middle" class="svg-meta" font-size="11">respuesta</text>
+          </svg>
+          <figcaption>Pipeline de Advanced RAG presentado en la lámina 15.</figcaption>
+        </figure>
+
+        <h3 id="query-rewriting"><span class="step-num">6.1</span> Query Rewriting (reescritura de la consulta)</h3>
+        <p><strong>Qué es:</strong> transformar la pregunta del usuario en una o varias consultas más efectivas <em>antes</em> de buscar. Los usuarios escriben preguntas cortas, ambiguas o dependientes del contexto conversacional (“¿y si ya lo abrí?”); buscar eso tal cual recupera ruido.</p>
+        <p><strong>Cómo funciona:</strong> un LLM rápido y barato (o reglas deterministas) recibe la pregunta + los últimos turnos guardados en <strong>Redis</strong> y devuelve una consulta autocontenida: “¿Puedo devolver un producto electrónico cuyo empaque ya abrí?”. Variantes habituales:</p>
+        <ul>
+          <li><strong>Condensación conversacional:</strong> resolver pronombres y elipsis usando el historial (la más rentable).</li>
+          <li><strong>Multi-query:</strong> generar 3–5 reformulaciones, buscar con todas y unir resultados (mejora el recall).</li>
+          <li><strong>Descomposición:</strong> dividir preguntas compuestas (“compara el plan A y el B”) en sub-preguntas.</li>
+          <li><strong>HyDE</strong> (<em>Hypothetical Document Embeddings</em>): el LLM redacta una respuesta hipotética y se busca con <em>su</em> embedding, que suele parecerse más a los documentos reales que la pregunta.</li>
+          <li><strong>Step-back:</strong> formular una pregunta más general para traer contexto de fondo.</li>
+        </ul>
+        <div class="callout glass-card tone-pain">
+          <span class="icon-badge"><svg><use href="#ico-shield"/></svg></span>
+          <div><strong class="callout-title">En producción</strong><p>La reescritura es un paso auxiliar: si falla o excede su timeout, <strong>degrada</strong> a la pregunta original con limpieza determinista en Python; nunca debe tumbar el turno.</p></div>
+        </div>
+
+        <h3 id="hibrida"><span class="step-num">6.2</span> Búsqueda Híbrida (vectorial + BM25)</h3>
+        <p><strong>Qué es:</strong> ejecutar en paralelo dos búsquedas complementarias y fusionar sus resultados.</p>
+        <ul>
+          <li><strong>Vectorial (densa):</strong> entiende sinónimos y paráfrasis (“devolver” ≈ “reembolso”), pero falla con términos exactos: códigos de producto (<code>SKU-48213</code>), siglas (<code>CTS</code>, <code>RUC</code>), nombres propios, números de norma.</li>
+          <li><strong>BM25 (léxica / dispersa):</strong> el algoritmo clásico de los motores de búsqueda. Puntúa por coincidencia de palabras ponderando la <strong>frecuencia del término</strong> en el chunk (con saturación, parámetro <code>k1</code>), la <strong>rareza del término</strong> en toda la colección (IDF: “SKU-48213” pesa mucho, “el” casi nada) y normaliza por <strong>longitud del documento</strong> (parámetro <code>b</code>).</li>
+        </ul>
+        <p><strong>Cómo se fusionan:</strong> los scores de ambos mundos no son comparables (coseno 0–1 vs. BM25 sin tope), así que se fusiona por <strong>posición</strong> con <em>Reciprocal Rank Fusion</em> (RRF):</p>
+        <div class="formula glass-card">
+          RRF(d) = Σ<sub>r ∈ rankings</sub>
+          <span class="frac"><span>1</span><span>k + rank<sub>r</sub>(d)</span></span>
+          <small>con k ≈ 60. Un documento que aparece arriba en ambas listas sube; uno que solo aparece en una, igual tiene oportunidad.</small>
+        </div>
+        <div class="code-window">
+          <div class="code-header"><span class="code-dot c1"></span><span class="code-dot c2"></span><span class="code-dot c3"></span><span class="code-filename">hybrid.py</span></div>
+<pre><code class="language-python">
+async def hybrid_search(query: str, q_vec, top_n: int = 20, k: int = 60) -> list[str]:
+    dense, sparse = await asyncio.gather(            # ambas búsquedas en paralelo
+        vector_db.search_async(q_vec, top_k=top_n),
+        bm25_index.search_async(query, top_k=top_n),
+    )
+    scores: dict[str, float] = {}
+    for ranking in (dense, sparse):
+        for rank, hit in enumerate(ranking, start=1):
+            scores[hit.id] = scores.get(hit.id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores, key=scores.get, reverse=True)[:top_n]
+</code></pre>
+        </div>
+        <p class="muted">Muchas bases ya lo traen nativo (Qdrant, Weaviate, Elasticsearch/OpenSearch, Milvus; en PostgreSQL se combina <code>pgvector</code> con búsqueda full-text).</p>
+
+        <h3 id="reranking"><span class="step-num">6.3</span> Reranking (reordenamiento)</h3>
+        <p><strong>Qué es:</strong> un segundo filtro, más preciso y más caro, que reordena los candidatos recuperados y se queda solo con los mejores. Típicamente: recuperar <strong>Top-20</strong> rápido (alto recall) → rerankear → enviar <strong>Top-5</strong> al LLM (alta precisión).</p>
+        <p><strong>Por qué funciona:</strong> el modelo de embeddings es un <em>bi-encoder</em>: codifica pregunta y documento <strong>por separado</strong> (por eso se puede pre-calcular e indexar todo). Un <em>reranker</em> es un <strong>cross-encoder</strong>: recibe el par <code>(pregunta, chunk)</code> <strong>junto</strong> y su atención compara palabra por palabra, entregando un score de relevancia mucho más fino. Es demasiado lento para millones de documentos, pero ideal para 20 candidatos.</p>
+        <div class="card-grid">
+          <div class="glass-card mini-card tone-online"><h4>Bi-encoder (retrieval)</h4><p>Vectores pre-calculados · milisegundos sobre millones · precisión media.</p></div>
+          <div class="glass-card mini-card tone-resilience"><h4>Cross-encoder (rerank)</h4><p>Evalúa cada par en vivo · decenas a cientos de ms para ~20 pares · precisión alta.</p></div>
+        </div>
+        <p><strong>Beneficios:</strong> menos tokens de contexto (costo y latencia), menos “ruido” que confunda al LLM y menos alucinaciones. Opciones: rerankers open source (familias <code>bge-reranker</code>, <code>ms-marco</code> cross-encoders) o APIs gestionadas; incluso un LLM puede actuar como reranker. Aplica timeout: si el reranker falla, usa el orden de la fusión.</p>
+      </section>
+
+      <!-- ===================================================== 7. AGENTIC RAG -->
+      <section class="doc-section tone-ai" id="agentic-rag">
+        <div class="section-kicker">07 // SIGUIENTE NIVEL · AGENTIC RAG</div>
+        <h2>Agentic RAG + MCP</h2>
+        <p class="subtitle">El orquestador deja de seguir un flujo rígido y decide, en tiempo real, qué buscar, dónde y cuándo tiene evidencia suficiente.</p>
+
+        <h4>¿Qué es?</h4>
+        <p>En el RAG clásico (naive o advanced) el flujo es <strong>fijo</strong>: siempre se busca una vez en la misma base y se responde. En <strong>Agentic RAG</strong>, un LLM actúa como <strong>agente</strong>: razona sobre la pregunta, <strong>elige herramientas</strong> (buscar en la base documental, consultar una API, ejecutar SQL), <strong>observa</strong> los resultados, <strong>evalúa</strong> si la evidencia alcanza y, si no, <strong>reformula y vuelve a intentar</strong> antes de responder. El retrieval pasa de ser un paso a ser una <em>herramienta</em> que el agente usa cuantas veces necesite.</p>
+
+        <figure class="glass-card diagram">
+          <svg viewBox="0 0 900 470" role="img" aria-label="Ciclo de un agente RAG: planificar, actuar con herramientas, observar, evaluar y responder">
+            <defs>
+              <marker id="ag-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--accent-ai)"/></marker>
+              <marker id="ag-arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--accent-resilience)"/></marker>
+              <marker id="ag-arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="var(--accent-online)"/></marker>
+            </defs>
+            <!-- ciclo -->
+            <g stroke="var(--accent-ai)" stroke-width="2.2" fill="none" marker-end="url(#ag-arr)">
+              <path d="M 392 82 Q 520 70 560 150" class="svg-flow"/>
+              <path d="M 560 250 Q 530 340 400 352" class="svg-flow"/>
+              <path d="M 230 330 Q 160 300 170 220" class="svg-flow"/>
+              <path d="M 185 140 Q 210 80 238 78" class="svg-flow"/>
+            </g>
+            <rect x="240" y="40" width="152" height="74" rx="14" class="svg-box-rect stroke-ai"/>
+            <text x="316" y="72" text-anchor="middle" class="svg-label" font-size="16">1. Planificar</text>
+            <text x="316" y="94" text-anchor="middle" class="svg-meta" font-size="11">¿qué necesito saber?</text>
+
+            <rect x="490" y="155" width="152" height="90" rx="14" class="svg-box-rect stroke-ai"/>
+            <text x="566" y="190" text-anchor="middle" class="svg-label" font-size="16">2. Actuar</text>
+            <text x="566" y="212" text-anchor="middle" class="svg-meta" font-size="11">llamar herramienta</text>
+            <text x="566" y="230" text-anchor="middle" class="svg-meta" font-size="11">(tool call)</text>
+
+            <rect x="240" y="320" width="160" height="74" rx="14" class="svg-box-rect stroke-ai"/>
+            <text x="320" y="352" text-anchor="middle" class="svg-label" font-size="16">3. Observar</text>
+            <text x="320" y="374" text-anchor="middle" class="svg-meta" font-size="11">leer resultados</text>
+
+            <rect x="60" y="150" width="160" height="74" rx="14" class="svg-box-rect stroke-ai"/>
+            <text x="140" y="182" text-anchor="middle" class="svg-label" font-size="16">4. Evaluar</text>
+            <text x="140" y="204" text-anchor="middle" class="svg-meta" font-size="11">¿evidencia suficiente?</text>
+
+            <!-- centro -->
+            <circle cx="355" cy="215" r="70" fill="var(--accent-ai-soft)" class="stroke-ai" stroke-width="2"/>
+            <text x="355" y="208" text-anchor="middle" class="svg-label" font-size="15">Agente</text>
+            <text x="355" y="228" text-anchor="middle" class="svg-meta" font-size="11">LLM orquestador</text>
+
+            <!-- herramientas -->
+            <g stroke="var(--accent-online)" stroke-width="1.8" fill="none" marker-end="url(#ag-arr-b)">
+              <path d="M 642 185 L 700 95"/><path d="M 642 200 L 700 200"/><path d="M 642 215 L 700 305"/>
+            </g>
+            <rect x="702" y="60" width="185" height="66" rx="12" class="svg-box-rect stroke-resilience"/>
+            <text x="794" y="88" text-anchor="middle" class="svg-label" font-size="14">Base documental</text>
+            <text x="794" y="108" text-anchor="middle" class="svg-meta" font-size="11">RAG híbrido + rerank</text>
+            <rect x="702" y="167" width="185" height="66" rx="12" class="svg-box-rect stroke-online"/>
+            <text x="794" y="195" text-anchor="middle" class="svg-label" font-size="14">Servidores MCP</text>
+            <text x="794" y="215" text-anchor="middle" class="svg-meta" font-size="11">APIs · CRM · pedidos</text>
+            <rect x="702" y="274" width="185" height="66" rx="12" class="svg-box-rect stroke-pain"/>
+            <text x="794" y="302" text-anchor="middle" class="svg-label" font-size="14">SQL / Web / cálculo</text>
+            <text x="794" y="322" text-anchor="middle" class="svg-meta" font-size="11">otras herramientas</text>
+
+            <!-- salida -->
+            <path d="M 140 224 L 140 420 L 300 420" stroke="var(--accent-resilience)" stroke-width="2.4" fill="none" marker-end="url(#ag-arr-g)"/>
+            <text x="150" y="410" class="svg-meta" font-size="12" style="fill:var(--accent-resilience)">sí →</text>
+            <rect x="302" y="398" width="220" height="46" rx="12" class="svg-box-rect stroke-resilience"/>
+            <text x="412" y="427" text-anchor="middle" class="svg-label" font-size="15">5. Responder con citas</text>
+            <text x="560" y="424" class="svg-meta" font-size="12" style="fill:var(--accent-pain)">Guardrails: máx. N iteraciones · timeouts · presupuesto</text>
+          </svg>
+          <figcaption>El ciclo agéntico (estilo ReAct): planificar → actuar → observar → evaluar, hasta tener evidencia suficiente o agotar el presupuesto.</figcaption>
+        </figure>
+
+        <h4>¿Cómo funciona?</h4>
+        <p>Se apoya en la capacidad de <strong>tool calling</strong> (function calling) de los LLM modernos: el backend describe cada herramienta con un nombre, una descripción y un esquema JSON de parámetros; el modelo responde, en lugar de texto, con una solicitud estructurada “llama a <code>buscar_documentos</code> con <code>{"query": "..."}</code>”. El orquestador Python <strong>ejecuta</strong> la herramienta (con timeouts y permisos), le devuelve el resultado al modelo y el ciclo continúa.</p>
+        <div class="card-grid">
+          <div class="glass-card mini-card tone-ai">
+            <span class="icon-badge"><svg><use href="#ico-compass"/></svg></span>
+            <h4>1. Orquestador agéntico</h4>
+            <p>Evalúa la pregunta, decide la ruta (responder directo, buscar documentos, consultar una API o pedir aclaración) y <strong>valida la evidencia</strong> antes de responder.</p>
+          </div>
+          <div class="glass-card mini-card tone-resilience">
+            <span class="icon-badge"><svg><use href="#ico-search"/></svg></span>
+            <h4>2. Base documental</h4>
+            <p>El RAG (híbrido + rerank) se convierte en una herramienta. Si el contexto no alcanza, el agente <strong>reformula automáticamente</strong> la búsqueda o la divide en sub-preguntas.</p>
+          </div>
+          <div class="glass-card mini-card tone-online">
+            <span class="icon-badge"><svg><use href="#ico-plug"/></svg></span>
+            <h4>3. Servidores MCP</h4>
+            <p>Consultan APIs y datos transaccionales en <strong>tiempo real</strong> (estado de un pedido, saldo, stock) que nunca estarían en una base vectorial.</p>
+          </div>
+        </div>
+
+        <h4>¿Qué es MCP?</h4>
+        <p>El <strong>Model Context Protocol</strong> es un estándar abierto (presentado por Anthropic en 2024 y adoptado ampliamente) que define cómo una aplicación de IA se conecta con herramientas y datos externos. Es “el USB-C de la IA”: en vez de programar una integración distinta para cada API y cada modelo, cada sistema expone un <strong>servidor MCP</strong> y cualquier <strong>cliente MCP</strong> (tu orquestador) puede descubrirlo y usarlo.</p>
+        <ul>
+          <li><strong>Host / cliente:</strong> la aplicación que contiene al agente (tu RAG Orchestrator) y mantiene conexiones a uno o más servidores.</li>
+          <li><strong>Servidor:</strong> expone capacidades: <strong>tools</strong> (acciones invocables, p. ej. <code>consultar_pedido</code>), <strong>resources</strong> (datos legibles, p. ej. un archivo o registro) y <strong>prompts</strong> (plantillas reutilizables).</li>
+          <li><strong>Transporte:</strong> JSON-RPC sobre <code>stdio</code> (local) o HTTP con streaming (remoto). En Python existe el SDK oficial <code>mcp</code> (incluye <code>FastMCP</code>).</li>
+        </ul>
+
+        <h4>¿Cómo se realiza? Patrones comunes</h4>
+        <div class="table-wrap glass-card">
+          <table>
+            <thead><tr><th>Patrón</th><th>Idea</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Router</strong></td><td>Un paso de clasificación decide a qué fuente ir (FAQ, manuales, API de pedidos) o si no hace falta buscar. El agente más simple y barato.</td></tr>
+              <tr><td><strong>ReAct</strong></td><td>Alterna <em>Reason</em> (pensar el siguiente paso) y <em>Act</em> (llamar herramienta) en bucle hasta poder responder.</td></tr>
+              <tr><td><strong>Corrective RAG (CRAG)</strong></td><td>Un evaluador califica los documentos recuperados; si son malos, reescribe la consulta o usa otra fuente.</td></tr>
+              <tr><td><strong>Self-RAG / reflexión</strong></td><td>El modelo critica su propio borrador: ¿cada afirmación está respaldada por el contexto? Si no, vuelve a buscar.</td></tr>
+              <tr><td><strong>Planner–executor / multi-agente</strong></td><td>Un agente planifica sub-tareas y otros especializados las ejecutan (investigación, cálculo, redacción).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-window">
+          <div class="code-header"><span class="code-dot c1"></span><span class="code-dot c2"></span><span class="code-dot c3"></span><span class="code-filename">agentic_rag.py (esqueleto)</span></div>
+<pre><code class="language-python">
+TOOLS = {
+    "buscar_documentos": hybrid_rag_search,       # RAG como herramienta
+    "consultar_pedido": mcp_client.tool("orders.get_status"),   # servidor MCP
+}
+
+async def agentic_answer(question: str, session: dict, max_steps: int = 4) -> str:
+    messages = [{"role": "system", "content": AGENT_PROMPT},
+                {"role": "user", "content": question}]
+    for _ in range(max_steps):                               # guardrail: iteraciones
+        async with asyncio.timeout(8.0):                     # guardrail: tiempo
+            reply = await llm.chat(messages, tools=tool_schemas(TOOLS))
+        if not reply.tool_calls:
+            return reply.content                             # evidencia suficiente
+        for call in reply.tool_calls:                        # actuar
+            result = await TOOLS[call.name](**call.arguments)
+            messages.append(tool_result(call.id, result))    # observar
+    return safe_fallback(session)                            # derivación / fail-soft
+</code></pre>
+        </div>
+
+        <div class="callout glass-card tone-pain">
+          <span class="icon-badge"><svg><use href="#ico-alert"/></svg></span>
+          <div><strong class="callout-title">El costo de la autonomía</strong><p>Cada iteración es otra llamada al LLM: más latencia, más costo y más puntos de fallo. Por eso Agentic RAG <strong>solo es viable sobre la base resiliente</strong> de la charla: límite de pasos, timeouts por herramienta, failover de modelos, permisos mínimos por herramienta (sobre todo las que escriben datos), trazas de cada decisión en Auditoría y fail-soft cuando se agota el presupuesto. Úsalo cuando las preguntas lo justifiquen (multi-fuente, datos en vivo, razonamiento de varios pasos); para FAQs, un Advanced RAG es más rápido y predecible.</p></div>
+        </div>
+        <figure class="shot">
+          <img src="assets/diagrams/slide-15.png" alt="Lámina 15: Advanced RAG y Agentic RAG + MCP" loading="lazy">
+          <figcaption>Lámina 15 · Siguiente nivel: Advanced RAG &amp; Agentic RAG + MCP.</figcaption>
+        </figure>
+      </section>
+
+      <!-- ===================================================== 8. GLOSARIO -->
+      <section class="doc-section" id="glosario">
+        <div class="section-kicker">08 // GLOSARIO</div>
+        <h2>Glosario rápido</h2>
+        <dl class="glossary glass-card" style="padding:22px 24px;">
+          <dt>LLM</dt><dd>Large Language Model: modelo que genera texto prediciendo el siguiente token.</dd>
+          <dt>Token</dt><dd>Unidad de texto que procesa el modelo (~¾ de palabra en español/inglés). Define costo y límites de contexto.</dd>
+          <dt>Chunk</dt><dd>Fragmento de documento que se indexa y se recupera como unidad.</dd>
+          <dt>Embedding</dt><dd>Vector numérico que representa el significado de un texto.</dd>
+          <dt>Vector DB</dt><dd>Base de datos optimizada para buscar vectores similares con filtros de metadata.</dd>
+          <dt>ANN / HNSW</dt><dd>Búsqueda aproximada de vecinos más cercanos; HNSW es el índice por grafos en capas más usado.</dd>
+          <dt>Top-k</dt><dd>Número de resultados más similares que devuelve la búsqueda.</dd>
+          <dt>Recall</dt><dd>Proporción de documentos relevantes que el sistema logra recuperar.</dd>
+          <dt>Grounding</dt><dd>Qué tanto se sustenta la respuesta en el contexto recuperado.</dd>
+          <dt>BM25</dt><dd>Algoritmo de ranking léxico basado en frecuencia de términos e IDF.</dd>
+          <dt>RRF</dt><dd>Reciprocal Rank Fusion: fusiona rankings por posición.</dd>
+          <dt>Reranker</dt><dd>Modelo cross-encoder que reordena candidatos por relevancia.</dd>
+          <dt>SSE</dt><dd>Server-Sent Events: streaming de tokens del servidor al cliente sobre HTTP.</dd>
+          <dt>Fail-soft</dt><dd>Degradar de forma controlada ante un fallo en lugar de romper el flujo.</dd>
+          <dt>MCP</dt><dd>Model Context Protocol: estándar abierto para conectar agentes con herramientas y datos.</dd>
+        </dl>
+      </section>
+
+      <!-- ===================================================== 9. REFERENCIAS -->
+      <section class="doc-section" id="referencias">
+        <div class="section-kicker">09 // REFERENCIAS</div>
+        <h2>Para seguir aprendiendo</h2>
+        <ul>
+          <li>Lewis, P. et al. (2020). <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener"><em>Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</em></a>. arXiv:2005.11401.</li>
+          <li>Malkov, Y. &amp; Yashunin, D. (2016). <a href="https://arxiv.org/abs/1603.09320" target="_blank" rel="noopener"><em>Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs</em></a>. arXiv:1603.09320.</li>
+          <li>Pinecone. <a href="https://www.pinecone.io/learn/series/faiss/hnsw/" target="_blank" rel="noopener"><em>Hierarchical Navigable Small Worlds (HNSW)</em></a> — guía visual.</li>
+          <li>Gao, Y. et al. (2023). <a href="https://arxiv.org/abs/2312.10997" target="_blank" rel="noopener"><em>Retrieval-Augmented Generation for Large Language Models: A Survey</em></a> (Naive, Advanced y Modular RAG). arXiv:2312.10997.</li>
+          <li>Robertson, S. &amp; Zaragoza, H. (2009). <em>The Probabilistic Relevance Framework: BM25 and Beyond</em>.</li>
+          <li>Cormack, G., Clarke, C. &amp; Büttcher, S. (2009). <em>Reciprocal Rank Fusion outperforms Condorcet and individual rank learning methods</em>. SIGIR.</li>
+          <li>Gao, L. et al. (2022). <a href="https://arxiv.org/abs/2212.10496" target="_blank" rel="noopener"><em>Precise Zero-Shot Dense Retrieval without Relevance Labels (HyDE)</em></a>. arXiv:2212.10496.</li>
+          <li>Yao, S. et al. (2022). <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener"><em>ReAct: Synergizing Reasoning and Acting in Language Models</em></a>. arXiv:2210.03629.</li>
+          <li>Asai, A. et al. (2023). <a href="https://arxiv.org/abs/2310.11511" target="_blank" rel="noopener"><em>Self-RAG</em></a>. arXiv:2310.11511 · Yan, S. et al. (2024). <a href="https://arxiv.org/abs/2401.15884" target="_blank" rel="noopener"><em>Corrective RAG</em></a>. arXiv:2401.15884.</li>
+          <li><a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> — especificación y SDK oficial de Python.</li>
+          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector</a> · <a href="https://qdrant.tech/documentation/" target="_blank" rel="noopener">Qdrant docs</a> · <a href="https://fastapi.tiangolo.com" target="_blank" rel="noopener">FastAPI</a>.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="hero-speaker" style="margin-top:0;">
+          <img src="assets/img/jesus-rojas.jpg" alt="Jesus Rojas">
+          <div>
+            <strong>Jesus Rojas</strong>
+            <span>Senior Python Backend Developer &amp; AI Engineer</span>
+          </div>
+        </div>
+        <p style="margin-top:14px;">
+          <a href="https://www.linkedin.com/in/jesus-rojas-python/" target="_blank" rel="noopener">LinkedIn /in/jesus-rojas-python/</a> ·
+          <a href="https://github.com/jrojas-python/rag-pydaylima" target="_blank" rel="noopener">github.com/jrojas-python/rag-pydaylima</a>
+        </p>
+        <p>PyDay Lima 2026 · Aula Magna UTEC · Viernes 11 de diciembre de 2026. Contenido educativo, agnóstico de nube.</p>
+      </div>
+      <div class="qr-box" title="jrojas-python.github.io/rag-pydaylima">
+        <img src="assets/img/qr-rag-pydaylima.png" alt="Código QR a jrojas-python.github.io/rag-pydaylima">
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/docs.js?v=1"></script>
+</body>
+</html>
