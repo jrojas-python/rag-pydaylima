@@ -682,7 +682,7 @@
         'Abrir los 7 minutos de Q&A manteniendo el QR fijo en pantalla.'
       ],
       render: () => {
-        const qrHtml = global.PyDayQR.renderQrSvg(global.DECK_CONFIG.repoUrl, 'QR Repositorio y Contacto Jesus Rojas');
+        const qrHtml = `<img src="assets/img/qr-rag-pydaylima.png" alt="QR Repositorio y Contacto Jesus Rojas" style="width:360px;height:360px;display:block;image-rendering:pixelated;">`;
         return `
           <div class="layout-cta" style="grid-template-columns: 1.15fr 0.85fr;">
             <div style="display:flex; flex-direction:column; gap:28px; padding-left:14px;">

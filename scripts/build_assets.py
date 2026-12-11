@@ -28,6 +28,10 @@ HIDE_HUD = ".hud-controls,.hud-counter,.progress-track,.deck-toast{display:none!
 
 
 async def build_qr(browser) -> None:
+    dst = ROOT / "assets" / "img" / "qr-rag-pydaylima.png"
+    if dst.exists():
+        print("QR existente conservado ->", dst.name)
+        return
     qr_js = (ROOT / "presentacion" / "js" / "qr.js").read_text(encoding="utf-8")
     page = await browser.new_page(viewport={"width": 600, "height": 600}, device_scale_factor=2)
     await page.set_content(f"""<!DOCTYPE html><html><body style="margin:0;background:#fff;display:grid;place-items:center;width:600px;height:600px;">
